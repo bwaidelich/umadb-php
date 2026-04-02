@@ -81,9 +81,7 @@ fn dcb_error_to_exception(err: DCBError) -> PhpException {
         }
         DCBError::Corruption(msg) => throw_exception("UmaDB\\Exception\\CorruptionException", msg),
         DCBError::Io(err) => throw_exception("UmaDB\\Exception\\IoException", err.to_string()),
-        DCBError::InvalidArgument(msg) => {
-            throw_exception("UmaDB\\Exception\\UmaDBException", msg)
-        }
+        DCBError::InvalidArgument(msg) => throw_exception("UmaDB\\Exception\\UmaDBException", msg),
         _ => throw_exception("UmaDB\\Exception\\UmaDBException", format!("{err:?}")),
     }
 }
