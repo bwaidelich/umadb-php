@@ -5,10 +5,11 @@
 
 use ext_php_rs::prelude::*;
 use std::sync::Once;
-use umadb_client::UmaDBClient as RustUmaDBClient;
+use umadb_client::UmaDbClient as RustUmaDBClient;
 use umadb_dcb::{
-    DCBAppendCondition as RustAppendCondition, DCBError, DCBEvent as RustEvent, DCBEventStoreSync,
-    DCBQuery as RustQuery, DCBQueryItem as RustQueryItem, DCBSequencedEvent as RustSequencedEvent,
+    DcbAppendCondition as RustAppendCondition, DcbError as DCBError, DcbEvent as RustEvent,
+    DcbEventStoreSync as DCBEventStoreSync, DcbQuery as RustQuery, DcbQueryItem as RustQueryItem,
+    DcbSequencedEvent as RustSequencedEvent,
 };
 use uuid::Uuid;
 
@@ -80,6 +81,9 @@ fn dcb_error_to_exception(err: DCBError) -> PhpException {
         }
         DCBError::Corruption(msg) => throw_exception("UmaDB\\Exception\\CorruptionException", msg),
         DCBError::Io(err) => throw_exception("UmaDB\\Exception\\IoException", err.to_string()),
+        DCBError::InvalidArgument(msg) => {
+            throw_exception("UmaDB\\Exception\\UmaDBException", msg)
+        }
         _ => throw_exception("UmaDB\\Exception\\UmaDBException", format!("{err:?}")),
     }
 }
@@ -422,7 +426,7 @@ impl From<AppendCondition> for RustAppendCondition {
 #[php(name = "UmaDB\\Client")]
 pub struct Client {
     /// Internal Rust client
-    inner: umadb_client::SyncUmaDBClient,
+    inner: umadb_client::SyncUmaDbClient,
 }
 
 #[php_impl]
@@ -537,7 +541,7 @@ impl Client {
         let rust_condition = condition.map(|c| c.clone().into());
 
         self.inner
-            .append(rust_events, rust_condition)
+            .append(rust_events, rust_condition, None)
             .map_err(dcb_error_to_exception)
     }
 }

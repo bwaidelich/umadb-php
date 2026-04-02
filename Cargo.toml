@@ -13,17 +13,17 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # UmaDB client and DCB types
-umadb-client = { git = "https://github.com/umadb-io/umadb.git", package = "umadb-client", tag = "v0.1.30" }
-umadb-dcb = { git = "https://github.com/umadb-io/umadb.git", package = "umadb-dcb", tag = "v0.1.30" }
+umadb-client = { git = "https://github.com/umadb-io/umadb.git", package = "umadb-client", tag = "v0.5.0" }
+umadb-dcb = { git = "https://github.com/umadb-io/umadb.git", package = "umadb-dcb", tag = "v0.5.0" }
 
 # PHP bindings framework
-ext-php-rs = "0.15.2"
+ext-php-rs = "0.15.8"
 
 # UUID support
 uuid = { version = "1.19", features = ["v4"] }
 
 # Async runtime (used internally by client)
-tokio = { version = "1", features = ["rt-multi-thread"] }
+tokio = { version = "1.50", features = ["rt-multi-thread"] }
 
 [profile.release]
 lto = true
