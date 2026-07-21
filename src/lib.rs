@@ -4,6 +4,7 @@
 //! following the same patterns as the Python bindings.
 
 use ext_php_rs::prelude::*;
+use std::collections::HashMap;
 use std::sync::Once;
 use umadb_client::UmaDbClient as RustUmaDBClient;
 use umadb_dcb::{
@@ -99,6 +100,7 @@ fn dcb_error_to_exception(err: DCBError) -> PhpException {
 /// - `data` - Binary event data
 /// - `tags` - Array of tags for filtering
 /// - `uuid` - Optional unique identifier for idempotency
+/// - `metadata` - Optional key/value metadata associated with the event
 #[derive(Clone, Debug)]
 #[php_class]
 #[php(name = "UmaDB\\Event")]
@@ -111,6 +113,8 @@ pub struct Event {
     pub tags: Vec<String>,
     /// Optional UUID for idempotency
     pub uuid: Option<String>,
+    /// Key/value metadata (order preserved, matching the underlying DCB event)
+    pub metadata: Vec<(String, String)>,
 }
 
 #[php_impl]
@@ -122,50 +126,56 @@ impl Event {
     /// - `data` - Binary event data (string in PHP)
     /// - `tags` - Optional array of tags
     /// - `uuid` - Optional UUID string
+    /// - `metadata` - Optional associative array of string key/value metadata
     pub fn __construct(
         event_type: String,
         data: String,
         tags: Option<Vec<String>>,
         uuid: Option<String>,
+        metadata: Option<HashMap<String, String>>,
     ) -> Self {
         Self {
             event_type,
             data: data.into_bytes(),
             tags: tags.unwrap_or_default(),
             uuid,
+            metadata: metadata
+                .map(|m| m.into_iter().collect())
+                .unwrap_or_default(),
         }
     }
 
     /// Get the event type
-    #[php(getter)]
     pub fn get_event_type(&self) -> String {
         self.event_type.clone()
     }
 
     /// Get the event data as a string
-    #[php(getter)]
     pub fn get_data(&self) -> String {
         String::from_utf8_lossy(&self.data).to_string()
     }
 
     /// Get the tags
-    #[php(getter)]
     pub fn get_tags(&self) -> Vec<String> {
         self.tags.clone()
     }
 
     /// Get the UUID
-    #[php(getter)]
     pub fn get_uuid(&self) -> Option<String> {
         self.uuid.clone()
+    }
+
+    /// Get the metadata as an associative array
+    pub fn get_metadata(&self) -> HashMap<String, String> {
+        self.metadata.iter().cloned().collect()
     }
 
     /// String representation
     #[allow(non_snake_case)]
     pub fn __toString(&self) -> String {
         format!(
-            "Event(type={}, tags={:?}, uuid={:?})",
-            self.event_type, self.tags, self.uuid
+            "Event(type={}, tags={:?}, uuid={:?}, metadata={:?})",
+            self.event_type, self.tags, self.uuid, self.metadata
         )
     }
 }
@@ -187,6 +197,7 @@ impl Event {
             data: self.data.clone(),
             tags: self.tags.clone(),
             uuid,
+            metadata: self.metadata.clone(),
         })
     }
 }
@@ -213,13 +224,11 @@ pub struct SequencedEvent {
 #[php_impl]
 impl SequencedEvent {
     /// Get the event
-    #[php(getter)]
     pub fn get_event(&self) -> Event {
         self.event.clone()
     }
 
     /// Get the position
-    #[php(getter)]
     pub fn get_position(&self) -> u64 {
         self.position
     }
@@ -244,6 +253,7 @@ impl From<RustSequencedEvent> for SequencedEvent {
                 data: seq_event.event.data,
                 tags: seq_event.event.tags,
                 uuid,
+                metadata: seq_event.event.metadata,
             },
             position: seq_event.position,
         }
@@ -284,13 +294,11 @@ impl QueryItem {
     }
 
     /// Get the types
-    #[php(getter)]
     pub fn get_types(&self) -> Vec<String> {
         self.types.clone()
     }
 
     /// Get the tags
-    #[php(getter)]
     pub fn get_tags(&self) -> Vec<String> {
         self.tags.clone()
     }
@@ -337,7 +345,6 @@ impl Query {
     }
 
     /// Get the query items
-    #[php(getter)]
     pub fn get_items(&self) -> Vec<QueryItem> {
         self.items.clone()
     }
@@ -389,13 +396,11 @@ impl AppendCondition {
     }
 
     /// Get the query
-    #[php(getter)]
     pub fn get_fail_if_events_match(&self) -> Query {
         self.fail_if_events_match.clone()
     }
 
     /// Get the position constraint
-    #[php(getter)]
     pub fn get_after(&self) -> Option<u64> {
         self.after
     }
@@ -473,28 +478,29 @@ impl Client {
     /// - `start` - Optional starting position
     /// - `backwards` - Read backwards from start position
     /// - `limit` - Optional maximum number of events to return
-    /// - `subscribe` - Subscribe to new events (streaming)
     ///
     /// # Returns
     /// Array of SequencedEvent objects
     ///
     /// # Throws
     /// - UmaDBException on error
+    ///
+    /// # Note
+    /// As of UmaDB v0.6.0 live streaming is served by a dedicated `Subscribe` RPC
+    /// and is no longer part of `read`.
     pub fn read(
         &self,
         query: Option<&Query>,
         start: Option<u64>,
         backwards: Option<bool>,
         limit: Option<u32>,
-        subscribe: Option<bool>,
     ) -> PhpResult<Vec<SequencedEvent>> {
         let rust_query = query.map(|q| q.clone().into());
         let backwards = backwards.unwrap_or(false);
-        let subscribe = subscribe.unwrap_or(false);
 
         let mut response = self
             .inner
-            .read(rust_query, start, backwards, limit, subscribe)
+            .read(rust_query, start, backwards, limit)
             .map_err(dcb_error_to_exception)?;
 
         let mut events = Vec::new();
