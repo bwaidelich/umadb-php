@@ -5,7 +5,7 @@
 Before installing the UmaDB PHP extension, ensure you have:
 
 - **PHP 8.4 or higher** installed with development headers
-- **Rust** 1.70 or higher (install from [rustup.rs](https://rustup.rs/))
+- **Rust** 1.95 or higher (install from [rustup.rs](https://rustup.rs/))
 - **Cargo** (comes with Rust)
 - **php-config** (usually part of PHP development packages)
 
@@ -51,7 +51,7 @@ source $HOME/.cargo/env
 
 PIE (PHP Installer for Extensions) is the modern way to install PHP extensions.
 
-**Note:** Requires Rust 1.70+ to be installed since the extension is built from source.
+**Note:** Requires Rust 1.95+ to be installed since the extension is built from source.
 
 ```bash
 # Install Rust (if not already installed)
@@ -316,7 +316,7 @@ cargo build --release
 
 3. Check Rust version:
    ```bash
-   rustc --version  # Should be 1.70 or higher
+   rustc --version  # Should be 1.95 or higher
    ```
 
 ## Uninstalling

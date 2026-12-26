@@ -80,6 +80,10 @@ fn dcb_error_to_exception(err: DCBError) -> PhpException {
         DCBError::TransportError(msg) => {
             throw_exception("UmaDB\\Exception\\TransportException", msg)
         }
+        DCBError::CancelledByServer(msg) => throw_exception(
+            "UmaDB\\Exception\\TransportException",
+            format!("cancelled by server: {msg}"),
+        ),
         DCBError::Corruption(msg) => throw_exception("UmaDB\\Exception\\CorruptionException", msg),
         DCBError::Io(err) => throw_exception("UmaDB\\Exception\\IoException", err.to_string()),
         DCBError::InvalidArgument(msg) => throw_exception("UmaDB\\Exception\\UmaDBException", msg),
@@ -414,6 +418,17 @@ impl From<AppendCondition> for RustAppendCondition {
     }
 }
 
+/// Translate the inclusive `start` position to the exclusive `after` position
+/// that the UmaDB client expects as of v0.8.1
+fn start_to_after(start: Option<u64>, backwards: bool) -> Option<u64> {
+    if backwards {
+        start.map(|position| position.saturating_add(1))
+    } else {
+        // There is no position before 0, so reading from there is the same as reading from the beginning
+        start.and_then(|position| position.checked_sub(1))
+    }
+}
+
 // ============================================================================
 // Client Class
 // ============================================================================
@@ -473,7 +488,7 @@ impl Client {
     ///
     /// # Parameters
     /// - `query` - Optional Query object to filter events
-    /// - `start` - Optional starting position
+    /// - `start` - Optional starting position (inclusive in both directions)
     /// - `backwards` - Read backwards from start position
     /// - `limit` - Optional maximum number of events to return
     ///
@@ -498,7 +513,12 @@ impl Client {
 
         let mut response = self
             .inner
-            .read(rust_query, start, backwards, limit)
+            .read(
+                rust_query,
+                backwards,
+                start_to_after(start, backwards),
+                limit,
+            )
             .map_err(dcb_error_to_exception)?;
 
         let mut events = Vec::new();

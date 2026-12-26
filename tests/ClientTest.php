@@ -184,6 +184,25 @@ class ClientTest extends TestCase
         }
     }
 
+    public function testReadStartIsInclusiveInBothDirections(): void
+    {
+        $tag = 'start-test-' . uniqid();
+        $positions = [];
+        for ($i = 0; $i < 3; $i++) {
+            $positions[] = $this->client->append([new Event('StartTest', "start test $i", [$tag])]);
+        }
+        $query = new Query([new QueryItem(['StartTest'], [$tag])]);
+        $readPositions = fn (?int $start, bool $backwards) => array_map(
+            static fn ($event) => $event->getPosition(),
+            $this->client->read($query, $start, $backwards)
+        );
+
+        $this->assertSame([$positions[1], $positions[2]], $readPositions($positions[1], false));
+        $this->assertSame([$positions[1], $positions[0]], $readPositions($positions[1], true));
+        $this->assertSame($positions, $readPositions(0, false));
+        $this->assertSame([], $readPositions(0, true));
+    }
+
     public function testAppendWithCondition(): void
     {
         $uuid = $this->generateUuid();
@@ -321,23 +340,13 @@ class ClientTest extends TestCase
         $this->assertNotEmpty($events);
     }
 
-    public function testClientConstructionWithApiKey(): void
-    {
-        // Test that client accepts API key parameter
-        // Note: This test won't validate authentication without a configured server
-        $client = new Client(self::SERVER_URL, null, null, 'test-api-key');
-        $this->assertInstanceOf(Client::class, $client);
-    }
-
     public function testApiKeyRequiresTls(): void
     {
-        // API key should only work with TLS (https://)
+        // API key should only work with TLS (https://), this is validated when connecting
         $this->expectException(TransportException::class);
         $this->expectExceptionMessage('API key configured but TLS is not enabled');
 
-        $client = new Client('http://127.0.0.1:50051', null, null, 'test-api-key');
-        // Attempt an operation to trigger the validation
-        $client->head();
+        new Client(self::SERVER_URL, null, null, 'test-api-key');
     }
 
     private function generateUuid(): string

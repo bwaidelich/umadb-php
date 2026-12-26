@@ -17,6 +17,10 @@ jobs:
       - name: Install protobuf compiler
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
 
+      # bindgen loads the newest libclang on the runner, but the headers of the default clang. They have to be the same version
+      - name: Select the libclang version that matches the default clang
+        run: echo "LIBCLANG_PATH=$(realpath "$(clang -print-resource-dir)/../..")" >> "$GITHUB_ENV"
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:

@@ -31,7 +31,7 @@ namespace UmaDB {
          * Read events from the event store
          *
          * @param Query|null $query Optional query to filter events
-         * @param int|null $start Optional starting position
+         * @param int|null $start Optional starting position (inclusive in both directions)
          * @param bool|null $backwards Read backwards from start position
          * @param int|null $limit Optional maximum number of events to return
          * @return SequencedEvent[] Array of sequenced events

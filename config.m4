@@ -21,9 +21,9 @@ if test "$PHP_UMADB" != "no"; then
     AC_MSG_ERROR([rustc is required to build this extension. Install Rust from https://rustup.rs/])
   fi
 
-  dnl Check Rust version (need 1.70+)
+  dnl Check Rust version (need 1.95+)
   RUSTC_VERSION=$($RUSTC --version | cut -d' ' -f2)
-  AC_MSG_CHECKING([for Rust version >= 1.70])
+  AC_MSG_CHECKING([for Rust version >= 1.95])
   AC_MSG_RESULT([$RUSTC_VERSION])
 
   dnl Define variables
