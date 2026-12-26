@@ -138,7 +138,7 @@ echo "Event appended at position: {$position}\n";
 // Read all events
 $events = $client->read();
 foreach ($events as $seqEvent) {
-    echo "[{$seqEvent->position}] {$seqEvent->event->event_type}\n";
+    echo "[{$seqEvent->getPosition()}] {$seqEvent->getEvent()->getEventType()}\n";
 }
 
 // Get current head
@@ -467,16 +467,13 @@ $boundaryQuery = new Query([
     new QueryItem(types: ['UserRegistered'], tags: ["email:{$emailHash}"])
 ]);
 
-// Read current state
-$head = $client->head();
-
-// Create append condition
-$condition = new AppendCondition($boundaryQuery, $head);
+// Create append condition. Without a position ("after") it fails if there is any matching event
+$condition = new AppendCondition($boundaryQuery);
 
 // Try to register
 $event = new Event(
     'UserRegistered',
-    json_encode(['email' => $email, 'name' => 'Alice'}),
+    json_encode(['email' => $email, 'name' => 'Alice']),
     ["email:$emailHash"]
 );
 

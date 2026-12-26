@@ -43,15 +43,11 @@ $boundaryQuery = new Query([
 
 // Read existing events in this boundary
 $existingEvents = $client->read(query: $boundaryQuery);
-$head = $client->head();
 
 echo "Existing users with {$email}: " . count($existingEvents) . "\n";
 
-// Create append condition
-$condition = new AppendCondition(
-    fail_if_events_match: $boundaryQuery,
-    after: $head
-);
+// Create append condition. Without a position ("after") it fails if there is any matching event
+$condition = new AppendCondition(fail_if_events_match: $boundaryQuery);
 
 // Try to register user
 $event = new Event(
@@ -74,7 +70,6 @@ echo "Example 2: Try to register duplicate email\n";
 echo "-------------------------------------------\n";
 
 $newUserId = 'user-' . uniqid();
-$newHead = $client->head();
 
 $duplicateEvent = new Event(
     'UserRegistered',
@@ -83,10 +78,8 @@ $duplicateEvent = new Event(
     generateUuid()
 );
 
-$newCondition = new AppendCondition($boundaryQuery, $newHead);
-
 try {
-    $client->append([$duplicateEvent], $newCondition);
+    $client->append([$duplicateEvent], $condition);
     echo "✗ Should have failed but didn't!\n";
 } catch (IntegrityException $e) {
     echo "✓ Correctly rejected duplicate email: {$e->getMessage()}\n";
@@ -178,7 +171,7 @@ echo "✓ Step 2 completed at position {$pos2}\n";
 try {
     $duplicateStep2 = new Event(
         'WorkflowStep2Completed',
-        json_encode(['workflowId' => $workflowId, 'step' => 2, 'result' => 'success'}),
+        json_encode(['workflowId' => $workflowId, 'step' => 2, 'result' => 'success']),
         ['workflow', "workflow:{$workflowId}", 'step:2'],
         generateUuid()  // Different UUID
     );
