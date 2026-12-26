@@ -441,17 +441,20 @@ try {
 
 ### Idempotent Appends
 
-Use UUIDs to make appends idempotent:
+Use UUIDs together with an append condition to make appends idempotent. Without a condition, the event is appended again:
 
 ```php
 $uuid = '550e8400-e29b-41d4-a716-446655440000';
 $event = new Event('OrderCreated', $data, ['order:1234'], $uuid);
+$condition = new AppendCondition(new Query([
+    new QueryItem(types: ['OrderCreated'], tags: ['order:1234'])
+]));
 
 // First append
-$position1 = $client->append([$event]);  // Returns position 100
+$position1 = $client->append([$event], $condition);  // Returns position 100
 
-// Retry (e.g., after network failure) - same UUID
-$position2 = $client->append([$event]);  // Returns position 100 (same!)
+// Retry (e.g., after network failure) - same UUID and condition
+$position2 = $client->append([$event], $condition);  // Returns position 100 (same!)
 
 assert($position1 === $position2);  // true
 ```
