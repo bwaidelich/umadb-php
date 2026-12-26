@@ -67,7 +67,7 @@ echo "Event appended at position: {$position}\n";
 echo "Current head: " . $client->head() . "\n";
 
 foreach ($client->read() as $seqEvent) {
-    echo "[{$seqEvent->position}] {$seqEvent->event->event_type}\n";
+    echo "[{$seqEvent->getPosition()}] {$seqEvent->getEvent()->getEventType()}\n";
 }
 ```
 

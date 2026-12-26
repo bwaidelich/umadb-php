@@ -138,7 +138,7 @@ echo "Event appended at position: {$position}\n";
 // Read all events
 $events = $client->read();
 foreach ($events as $seqEvent) {
-    echo "[{$seqEvent->position}] {$seqEvent->event->event_type}\n";
+    echo "[{$seqEvent->getPosition()}] {$seqEvent->getEvent()->getEventType()}\n";
 }
 
 // Get current head
@@ -441,17 +441,20 @@ try {
 
 ### Idempotent Appends
 
-Use UUIDs to make appends idempotent:
+Use UUIDs together with an append condition to make appends idempotent. Without a condition, the event is appended again:
 
 ```php
 $uuid = '550e8400-e29b-41d4-a716-446655440000';
 $event = new Event('OrderCreated', $data, ['order:1234'], $uuid);
+$condition = new AppendCondition(new Query([
+    new QueryItem(types: ['OrderCreated'], tags: ['order:1234'])
+]));
 
 // First append
-$position1 = $client->append([$event]);  // Returns position 100
+$position1 = $client->append([$event], $condition);  // Returns position 100
 
-// Retry (e.g., after network failure) - same UUID
-$position2 = $client->append([$event]);  // Returns position 100 (same!)
+// Retry (e.g., after network failure) - same UUID and condition
+$position2 = $client->append([$event], $condition);  // Returns position 100 (same!)
 
 assert($position1 === $position2);  // true
 ```
@@ -467,16 +470,13 @@ $boundaryQuery = new Query([
     new QueryItem(types: ['UserRegistered'], tags: ["email:{$emailHash}"])
 ]);
 
-// Read current state
-$head = $client->head();
-
-// Create append condition
-$condition = new AppendCondition($boundaryQuery, $head);
+// Create append condition. Without a position ("after") it fails if there is any matching event
+$condition = new AppendCondition($boundaryQuery);
 
 // Try to register
 $event = new Event(
     'UserRegistered',
-    json_encode(['email' => $email, 'name' => 'Alice'}),
+    json_encode(['email' => $email, 'name' => 'Alice']),
     ["email:$emailHash"]
 );
 
