@@ -13,8 +13,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # UmaDB client and DCB types
-umadb-client = { git = "https://github.com/umadb-io/umadb.git", package = "umadb-client", tag = "v0.6.6" }
-umadb-dcb = { git = "https://github.com/umadb-io/umadb.git", package = "umadb-dcb", tag = "v0.6.6" }
+umadb-client = { git = "https://github.com/umadb-io/umadb.git", package = "umadb-client", tag = "v0.8.7" }
+umadb-dcb = { git = "https://github.com/umadb-io/umadb.git", package = "umadb-dcb", tag = "v0.8.7" }
 
 # PHP bindings framework
 ext-php-rs = "0.15.8"

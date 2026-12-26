@@ -11,7 +11,7 @@ PIE is a new installer for PHP extensions that works like Composer but for exten
 Before installing via PIE, ensure you have:
 
 - **PHP 8.4 or higher**
-- **Rust 1.70+** installed from [rustup.rs](https://rustup.rs/)
+- **Rust 1.95+** installed from [rustup.rs](https://rustup.rs/)
 - **PIE** installed globally
 
 ### Install Rust
@@ -140,7 +140,7 @@ rustc --version  # Verify installation
 
 If the build fails, ensure you have:
 
-1. Rust 1.70+ installed: `rustc --version`
+1. Rust 1.95+ installed: `rustc --version`
 2. Cargo available: `cargo --version`
 3. PHP development headers: `php-config --version`
 

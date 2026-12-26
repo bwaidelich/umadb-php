@@ -23,13 +23,13 @@ UmaDB is a specialist event store for **Dynamic Consistency Boundaries (DCB)**, 
 
 - **PHP** 8.4 or higher
 - **UmaDB Server** running and accessible
-- **Rust** 1.70 or higher (only for building from source)
+- **Rust** 1.95 or higher (only for building from source)
 
 ## Installation
 
 ### Option 1: PIE (Recommended)
 
-**Note:** Requires Rust 1.70+ and PIE installed. See [PIE.md](PIE.md) for details.
+**Note:** Requires Rust 1.95+ and PIE installed. See [PIE.md](PIE.md) for details.
 
 ```bash
 # Install Rust (if not already installed)
@@ -192,8 +192,7 @@ public function read(
     ?Query $query = null,
     ?int $start = null,
     ?bool $backwards = false,
-    ?int $limit = null,
-    ?bool $subscribe = false
+    ?int $limit = null
 ): array
 ```
 
@@ -201,10 +200,9 @@ Reads events from the event store.
 
 **Parameters:**
 - `$query` - Optional query to filter events by type and tags
-- `$start` - Starting position (inclusive if forward, exclusive if backward)
+- `$start` - Starting position (inclusive in both directions)
 - `$backwards` - Read backwards from start position
 - `$limit` - Maximum number of events to return
-- `$subscribe` - Subscribe to new events (streaming mode)
 
 **Returns:** Array of `SequencedEvent` objects
 
@@ -222,9 +220,6 @@ $events = $client->read(query: $query);
 
 // Read backwards with limit
 $events = $client->read(start: 1000, backwards: true, limit: 10);
-
-// Subscribe to new events
-$events = $client->read(subscribe: true);
 ```
 
 #### append()

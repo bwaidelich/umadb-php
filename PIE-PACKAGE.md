@@ -94,7 +94,7 @@ PIE will:
 
 Unlike typical PHP extensions built with C, UmaDB requires:
 
-- **Rust 1.70+** and Cargo
+- **Rust 1.95+** and Cargo
 - The `build.rs` script for platform-specific linking
 - Cargo workspace with dependencies from git
 
